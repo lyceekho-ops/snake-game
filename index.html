@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Snake Nokia</title>
+<meta name="claude:search" content="Jeu du serpent (Snake) très simple dans le style des vieux téléphones Nokia : écran vert monochrome, blocs carrés, flèches du clavier ou boutons tactiles. Le serpent mange et grandit sans toucher les murs ni sa queue.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  body { background:#2a2a2a; color:#c7d3a0; font-family:"Courier New",monospace; text-align:center; margin:0; padding:16px; }
+  h1 { font-size:20px; letter-spacing:3px; margin:0 0 10px; }
+  /* L'écran vert du Nokia */
+  canvas { background:#c7d3a0; border:10px solid #5a6b3c; border-radius:8px; width:100%; max-width:420px; height:auto; image-rendering:pixelated; }
+  .pad { display:grid; grid-template-columns:repeat(3,64px); gap:6px; justify-content:center; margin-top:12px; }
+  .pad button { height:48px; font-size:22px; background:#555; color:#c7d3a0; border:0; border-radius:8px; }
+  .pad .up { grid-column:2; } .pad .left { grid-column:1; } .pad .down { grid-column:2; } .pad .right { grid-column:3; }
+</style>
+</head>
+<body>
+  <h1>SNAKE</h1>
+  <canvas id="game" width="420" height="240"></canvas>
+  <div class="pad">
+    <button class="up" onclick="turn(0,-1)">▲</button>
+    <button class="left" onclick="turn(-1,0)">◀</button>
+    <button class="down" onclick="turn(0,1)">▼</button>
+    <button class="right" onclick="turn(1,0)">▶</button>
+  </div>
+  <p>Utilise les flèches du clavier</p>
+
+<script>
+  // 1. Réglages : une grille de 21 colonnes sur 12 lignes, cases de 20 pixels
+  const COLS = 21, ROWS = 12, SIZE = 20;
+  const ctx = document.getElementById("game").getContext("2d");
+  const DARK = "#2b3a1e";   // la couleur des "pixels" du Nokia
+
+  // 2. Les données du jeu
+  let snake, dirX, dirY, food, score, state; // state : "attente", "jeu" ou "perdu"
+
+  function newGame() {
+    snake = [{x:10, y:6}, {x:9, y:6}, {x:8, y:6}]; // la tête est en premier
+    dirX = 1; dirY = 0;                            // il part vers la droite
+    score = 0;
+    placeFood();
+    state = "attente";
+    draw();
+  }
+
+  // 3. Mettre la nourriture à une place libre au hasard
+  function placeFood() {
+    do {
+      food = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+    } while (snake.some(s => s.x === food.x && s.y === food.y));
+  }
+
+  // 4. Un "tour" de jeu : le serpent avance d'une case
+  function step() {
+    if (state !== "jeu") return;
+    const head = { x: snake[0].x + dirX, y: snake[0].y + dirY };
+
+    // Perdu si on touche un mur ou sa propre queue
+    const wall = head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS;
+    const self = snake.some(s => s.x === head.x && s.y === head.y);
+    if (wall || self) { state = "perdu"; draw(); return; }
+
+    snake.unshift(head);                              // on ajoute la nouvelle tête
+    if (head.x === food.x && head.y === food.y) {
+      score = score + 1;                              // mangé : on garde la queue, il grandit
+      placeFood();
+    } else {
+      snake.pop();                                    // sinon on enlève la queue
+    }
+    draw();
+  }
+
+  // 5. Dessin
+  function block(x, y) { ctx.fillRect(x * SIZE + 1, y * SIZE + 1, SIZE - 2, SIZE - 2); }
+
+  function draw() {
+    ctx.clearRect(0, 0, 420, 240);
+    ctx.fillStyle = DARK;
+    snake.forEach(s => block(s.x, s.y));
+    block(food.x, food.y);
+    ctx.font = "bold 16px Courier New";
+    ctx.fillText("Score: " + score, 6, 16);
+    ctx.textAlign = "center";
+    if (state === "attente") ctx.fillText("Appuie sur une fleche", 210, 120);
+    if (state === "perdu") ctx.fillText("GAME OVER - fleche pour rejouer", 210, 120);
+    ctx.textAlign = "left";
+  }
+
+  // 6. Changer de direction (interdit de faire demi-tour)
+  function turn(x, y) {
+    if (state === "perdu") newGame();
+    if (x === -dirX && y === -dirY) return;
+    dirX = x; dirY = y;
+    state = "jeu";
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowUp") turn(0, -1);
+    if (e.key === "ArrowDown") turn(0, 1);
+    if (e.key === "ArrowLeft") turn(-1, 0);
+    if (e.key === "ArrowRight") turn(1, 0);
+  });
+
+  // 7. Lancer : un tour toutes les 130 millisecondes
+  newGame();
+  setInterval(step, 130);
+</script>
+</body>
+</html>
